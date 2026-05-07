@@ -1,98 +1,169 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# back-clinica — API (Sistema de gestión odontológica)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend **NestJS** del sistema de la clínica. En esta fase está implementado el **módulo de autenticación, usuarios y roles**, preparado para sumar después pacientes, citas, historial clínico e inventario.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+**Prefijo global de la API:** `/api/v1`
 
-## Description
+---
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Stack
 
-## Project setup
+| Capa | Tecnología |
+|------|------------|
+| Framework | NestJS 11, TypeScript |
+| Base de datos | PostgreSQL |
+| ORM | TypeORM (migraciones, `synchronize: false`) |
+| Autenticación | `@nestjs/jwt`, `@nestjs/passport`, Passport JWT |
+| Autorización | `nest-casl` (RBAC) + `@casl/ability` |
+| Contraseñas | `bcrypt` |
+| Validación | `class-validator`, `class-transformer` |
+
+---
+
+## Estado actual del desarrollo
+
+### Implementado
+
+- **Entidades y esquema:** tablas `roles` y `usuarios` (campo único de login `nombre`, hash de contraseña, `estado` activo/inactivo).
+- **Migraciones:** creación inicial de tablas y migración que renombra `email` → `nombre` en `usuarios` (si la base se creó con el esquema anterior).
+- **Autenticación:** login con `nombre` + contraseña; **access token** y **refresh token** (secretos y TTL configurables por entorno).
+- **Seguridad:** JWT validado en cada request; se comprueba usuario activo, rol y que el `nombre` siga coincidiendo con la base (revocación al desactivar o renombrar).
+- **RBAC:** rol **administrador** como superusuario; permisos declarados por módulo con `nest-casl` (p. ej. gestión de usuarios solo administrador).
+- **Usuarios (CRUD):** alta, listado, detalle y actualización (incluye **activar/desactivar** con el campo `estado`). Sin borrado físico de cuentas.
+- **Roles:** listado protegido (catálogo para formularios de alta de usuario).
+- **Seeder:** roles por defecto (administrador, recepcionista, odontólogo, paciente, cajero) y usuario administrador inicial vía variables de entorno.
+- **Errores:** filtro global con formato `{ statusCode, message, error }`.
+- **Pruebas e2e básicas:** rutas protegidas sin token y validación de login; variables por defecto en `test/setup-e2e-env.ts` si no existe `.env`.
+
+### Pendiente (próximos módulos)
+
+- Dominios: pacientes, citas, historial clínico, inventario, facturación, etc., cada uno con su módulo Nest y reglas **CASL** alineadas a la matriz de permisos del negocio.
+
+---
+
+## Requisitos
+
+- Node.js (compatible con el `package.json` del repo)
+- PostgreSQL accesible desde tu máquina o contenedor
+
+---
+
+## Configuración
+
+1. Instalar dependencias:
+
+   ```bash
+   npm install
+   ```
+
+2. Copiar variables de entorno:
+
+   ```bash
+   copy .env.example .env
+   ```
+
+   En Unix/macOS: `cp .env.example .env`
+
+3. Ajustar en `.env` al menos: `DB_*`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, TTL en segundos y, si usarás el seed, `SEED_ADMIN_NOMBRE` y `SEED_ADMIN_PASSWORD`.
+
+---
+
+## Base de datos
+
+Ejecutar migraciones (crea o actualiza el esquema):
 
 ```bash
-$ npm install
+npm run migration:run
 ```
 
-## Compile and run the project
+Revertir la última migración:
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm run migration:revert
 ```
 
-## Run tests
+Poblar roles y usuario administrador (opcional):
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run seed
 ```
 
-## Deployment
+---
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Ejecución local
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+# desarrollo con recarga
+npm run start:dev
+
+# compilación
+npm run build
+
+# producción (tras build)
+npm run start:prod
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Por defecto el servidor escucha en el puerto indicado por `PORT` o **3000**.
 
-## Resources
+---
 
-Check out a few resources that may come in handy when working with NestJS:
+## Endpoints principales (resumen)
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| `POST` | `/api/v1/auth/login` | Login (`nombre`, `password`). Público. |
+| `POST` | `/api/v1/auth/refresh` | Nuevo par de tokens (`refreshToken`). Público. |
+| `GET` | `/api/v1/users` | Listado de usuarios. Requiere JWT + permiso. |
+| `POST` | `/api/v1/users` | Crear usuario. |
+| `GET` | `/api/v1/users/:id` | Detalle. |
+| `PATCH` | `/api/v1/users/:id` | Actualizar (incl. `nombre`, `password`, `idRol`, `estado`). |
+| `GET` | `/api/v1/roles` | Catálogo de roles. |
 
-## Support
+En las rutas protegidas, enviar cabecera: `Authorization: Bearer <accessToken>`.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+---
 
-## Stay in touch
+## Estructura relevante del código
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+```
+src/
+├── app.module.ts          # TypeORM, CaslModule, guards/filters globales
+├── app.roles.ts           # Enum de slugs de rol (BD + JWT)
+├── common/                # Decoradores (@Public), guards, filtros
+├── database/
+│   ├── data-source.ts     # CLI TypeORM (migraciones)
+│   ├── migrations/
+│   └── seeds/run-seed.ts
+├── modules/
+│   ├── auth/              # Login, refresh, estrategia JWT
+│   ├── users/             # CRUD, repositorio, permisos CASL
+│   ├── roles/             # Catálogo de roles
+│   └── authz/             # Tipos de sujetos CASL para módulos futuros
+└── types/express.d.ts     # Tipado de request.user
+```
 
-## License
+---
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Scripts npm útiles
+
+| Script | Uso |
+|--------|-----|
+| `start:dev` | Servidor en modo desarrollo |
+| `build` | Compilar a `dist/` |
+| `migration:run` | Aplicar migraciones pendientes |
+| `migration:revert` | Deshacer última migración |
+| `seed` | Roles + admin inicial |
+| `test` | Tests unitarios |
+| `test:e2e` | Tests e2e (requiere BD/entorno según `.env` o `test/setup-e2e-env.ts`) |
+
+---
+
+## Documentación de referencia del monorepo
+
+En la raíz del proyecto (repositorio padre) suelen convivir este backend (`back-clinica`) y el frontend (`front-Clinica`). Las reglas de producto y base de datos de referencia están en `AGENTS.md` y `skills/` del workspace.
+
+---
+
+## Licencia
+
+Privado — UNLICENSED (según `package.json` del paquete).
