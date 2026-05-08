@@ -1,6 +1,6 @@
 # back-clinica — API (Sistema de gestión odontológica)
 
-Backend **NestJS** del sistema de la clínica. En esta fase está implementado el **módulo de autenticación, usuarios y roles**, preparado para sumar después pacientes, citas, historial clínico e inventario.
+Backend **NestJS** del sistema de la clínica. Implementados los módulos de **autenticación, usuarios, roles** y **pacientes**; preparado para citas, historial clínico e inventario.
 
 **Prefijo global de la API:** `/api/v1`
 
@@ -34,12 +34,12 @@ Backend **NestJS** del sistema de la clínica. En esta fase está implementado e
 - **Seeder:** roles por defecto (administrador, recepcionista, odontólogo, paciente, cajero) y usuario administrador inicial vía variables de entorno.
 - **Errores:** filtro global con formato `{ statusCode, message, error }`.
 - **Pruebas e2e básicas:** rutas protegidas sin token y validación de login; variables por defecto en `test/setup-e2e-env.ts` si no existe `.env`.
+- **Pacientes:** CRUD con **soft delete**, correlativo automático `PAC-XXX` (secuencia PostgreSQL), validación de duplicados (identidad o teléfono), **búsqueda y filtros** (`q`, `nombre`, `apellido`, `telefono`, `numeroUnico`), **paginación** (`page`, `limit`), vínculo opcional con `usuarios` (rol paciente). **Recepcionista y administrador** gestionan listados y fichas; el **paciente** usa `GET /patients/me` y puede leer **solo** `GET /patients/:id` de su ficha vinculada (CASL + hook). Listados con `includeDeleted=true` solo para **administrador**.
+- **Migración** `pacientes` + secuencia `pacientes_numero_seq`.
 
 ### Pendiente (próximos módulos)
 
-- Dominios: pacientes, citas, historial clínico, inventario, facturación, etc., cada uno con su módulo Nest y reglas **CASL** alineadas a la matriz de permisos del negocio.
-
----
+- Citas y agenda, historial clínico, inventario, facturación, etc., cada uno con su módulo Nest y reglas **CASL** alineadas a la matriz de permisos del negocio.
 
 ## Requisitos
 
@@ -118,6 +118,12 @@ Por defecto el servidor escucha en el puerto indicado por `PORT` o **3000**.
 | `GET` | `/api/v1/users/:id` | Detalle. |
 | `PATCH` | `/api/v1/users/:id` | Actualizar (incl. `nombre`, `password`, `idRol`, `estado`). |
 | `GET` | `/api/v1/roles` | Catálogo de roles. |
+| `GET` | `/api/v1/patients/me` | Ficha del paciente autenticado (rol paciente). Solo JWT. |
+| `GET` | `/api/v1/patients` | Listado paginado con filtros (recepcionista / admin). |
+| `POST` | `/api/v1/patients` | Alta de paciente (`idUsuario` opcional; número único auto). |
+| `GET` | `/api/v1/patients/:id` | Detalle; paciente solo el propio. |
+| `PATCH` | `/api/v1/patients/:id` | Actualización; `idUsuario: null` desvincula cuenta. |
+| `DELETE` | `/api/v1/patients/:id` | Soft delete (`204`). |
 
 En las rutas protegidas, enviar cabecera: `Authorization: Bearer <accessToken>`.
 
@@ -138,7 +144,8 @@ src/
 │   ├── auth/              # Login, refresh, estrategia JWT
 │   ├── users/             # CRUD, repositorio, permisos CASL
 │   ├── roles/             # Catálogo de roles
-│   └── authz/             # Tipos de sujetos CASL para módulos futuros
+│   ├── patients/          # Pacientes: CRUD, repositorio, CASL, hooks
+│   └── authz/             # Tipos de sujetos CASL
 └── types/express.d.ts     # Tipado de request.user
 ```
 

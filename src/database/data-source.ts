@@ -3,6 +3,7 @@ import * as dotenv from 'dotenv';
 import { DataSource, DataSourceOptions } from 'typeorm';
 import { Role } from '../modules/roles/entities/role.entity';
 import { User } from '../modules/users/entities/user.entity';
+import { Patient } from '../modules/patients/entities/patient.entity';
 
 dotenv.config();
 
@@ -11,12 +12,12 @@ dotenv.config();
  */
 export const dataSourceOptions: DataSourceOptions = {
   type: 'postgres',
-  host: process.env.DB_HOST ?? 'localhost',
-  port: parseInt(process.env.DB_PORT ?? '5432', 10),
-  username: process.env.DB_USER ?? 'postgres',
-  password: process.env.DB_PASSWORD ?? 'postgres',
-  database: process.env.DB_NAME ?? 'clinica_odonto',
-  entities: [Role, User],
+  host: process.env.DATABASE_HOST ?? 'localhost',
+  port: parseInt(process.env.DATABASE_PORT ?? '5432', 10),
+  username: process.env.DATABASE_USER ?? 'postgres',
+  password: process.env.DATABASE_PASS ?? 'postgres',
+  database: process.env.DATABASE_NAME ?? 'clinica_db',
+  entities: [Role, User, Patient],
   migrations: [`${__dirname}/migrations/*{.ts,.js}`],
   synchronize: false,
   logging: process.env.TYPEORM_LOGGING === 'true',

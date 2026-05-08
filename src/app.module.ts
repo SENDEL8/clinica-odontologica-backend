@@ -7,6 +7,7 @@ import { AppRole } from './app.roles';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { RolesModule } from './modules/roles/roles.module';
+import { PatientsModule } from './modules/patients/patients.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 
@@ -36,6 +37,7 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
     }),
     RolesModule,
     UsersModule,
+    PatientsModule,
     AuthModule,
   ],
   controllers: [],

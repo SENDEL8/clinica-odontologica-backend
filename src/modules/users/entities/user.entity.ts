@@ -3,9 +3,11 @@ import {
   Entity,
   JoinColumn,
   ManyToOne,
+  OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { Role } from '../../roles/entities/role.entity';
+import { Patient } from '../../patients/entities/patient.entity';
 
 @Entity({ name: 'usuarios' })
 export class User {
@@ -29,4 +31,8 @@ export class User {
   /** Soft-disable operativo: credenciales bloqueadas sin borrar historial. */
   @Column({ name: 'estado', type: 'boolean', default: true })
   estado: boolean;
+
+  /** Opcional: un usuario con rol paciente puede tener una ficha vinculada. */
+  @OneToOne(() => Patient, (patient) => patient.usuario)
+  patientProfile: Patient | null;
 }
